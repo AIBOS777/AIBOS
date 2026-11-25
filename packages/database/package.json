@@ -1,0 +1,30 @@
+{
+  "name": "@aibos/database",
+  "version": "0.2.0",
+  "private": true,
+  "description": "MySQL/MariaDB connection pool and the migration runner.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "migrate": "node --conditions=source --import tsx src/cli/migrate.ts"
+  },
+  "dependencies": {
+    "mysql2": "3.24.6",
+    "@aibos/config": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.20.5",
+    "tsx": "4.23.15"
+  }
+}

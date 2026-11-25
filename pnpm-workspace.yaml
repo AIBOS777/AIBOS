@@ -1,0 +1,15 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Dependencies allowed to run install scripts. esbuild (used by tsx/vitest) downloads
+# its native binary this way. @node-rs/argon2 ships prebuilt binaries, so no compiler is needed.
+# "allowBuilds" is the newer pnpm setting; "onlyBuiltDependencies" is the same list for older pnpm 10.
+allowBuilds:
+  esbuild: true
+onlyBuiltDependencies:
+  - esbuild
+
+# pnpm's supply-chain policy delays very new releases; this one pinned version was allowed explicitly.
+minimumReleaseAgeExclude:
+  - "@types/react@19.3.1"
