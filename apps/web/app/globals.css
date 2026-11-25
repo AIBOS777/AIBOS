@@ -22,6 +22,7 @@ a { color: var(--accent); }
 }
 .brand { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--ink); font-weight: 700; }
 .brand small { font-weight: 400; color: var(--muted); }
+.brand, .brand small { white-space: nowrap; }
 .env-note { color: var(--muted); font-size: 0.85rem; }
 .page { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; }
@@ -45,11 +46,13 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .filters label { margin-top: 0; }
 table { width: 100%; border-collapse: collapse; background: var(--card); }
 th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); font-size: 0.92rem; vertical-align: top; }
+/* Keep IDs like BUS-001 and dates on one line (they wrapped at the hyphen). */
+td:first-child:not([colspan]) { white-space: nowrap; }
 th { color: var(--muted); font-weight: 600; background: #fafbfc; position: sticky; top: 0; }
 .badge { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.78rem; border: 1px solid var(--line); margin-right: 0.25rem; }
 .badge.reg { border-color: #f0c36d; color: var(--warn); }
 .badge.int { border-color: #9db4f0; color: var(--accent); }
-.nc { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
+.nc { white-space: nowrap; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; }
 .metric { border: 1px dashed var(--line); border-radius: 8px; padding: 0.9rem; background: #fcfcfd; }
 .metric .label { font-size: 0.85rem; color: var(--muted); }
@@ -58,3 +61,8 @@ dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.
 dl.facts dt { color: var(--muted); }
 dl.facts dd { margin: 0; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+
+/* Phones: let the header wrap under the brand instead of squeezing the brand onto two lines. */
+@media (max-width: 560px) {
+  .topbar { flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0.75rem 1rem; }
+}
