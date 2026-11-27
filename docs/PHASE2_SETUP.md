@@ -1,6 +1,6 @@
 # AI-BOS — Phase 2 "Core foundation": local setup guide
 
-**Status:** Built and tested in Hark's sandbox on 2026-11-25. **Not yet run on the founder's Mac.**
+**Status:** Built and tested in Hark's sandbox on 2026-11-25; browser click-through and phone layout checked in the sandbox on 2026-11-28. **Not yet run on the founder's Mac.**
 Gate G2 (founder logs in, sees the 100 businesses, confirms the foundation) is still open.
 
 This guide is written for a beginner. Copy each command exactly. Lines starting with `#` are explanations, not commands.
@@ -168,7 +168,7 @@ pnpm test
 | Check | Command | Result |
 |---|---|---|
 | Install | `pnpm install` | **Passed** |
-| Build all packages + API (TypeScript) + web (`next build`, Next.js 16.4.6 / Turbopack) | `pnpm build` | **Passed** — 6 web routes built: `/`, `/login`, `/login/mfa`, `/businesses`, `/businesses/[code]`, `/_not-found` |
+| Build all packages + API (TypeScript) + web (`next build`, Next.js 16.4.6 / Turbopack) | `pnpm build` | **Passed** — 6 web routes built: `/`, `/login`, `/login/mfa`, `/businesses`, `/businesses/[code]`, `/_not-found`, plus the `proxy.ts` session check |
 | Type-check the test code | `tsc -p tests/tsconfig.json` | **Passed** (0 errors) |
 | Automated tests against real MariaDB | `pnpm test` | **69 passed, 0 failed** (8 test files) |
 | Migrations on a fresh database | `pnpm db:migrate` (twice) | **Passed** — first run applied 001, 002, 003; second run applied 0 (all up to date) |
@@ -188,6 +188,24 @@ Test files and what they prove:
 | `tests/migrations.test.ts` | 4 | 001/002/003 recorded; re-run applies nothing; exactly 100 businesses, all Proposed/Idea, no health scores, 1 internal, 20 regulated; password stored as `$argon2id$…`; TOTP seed stored encrypted |
 | `tests/config-and-secrets.test.ts` | 6 | App refuses to start without `DATABASE_URL` / a valid `MFA_ENCRYPTION_KEY` (the placeholder is rejected); IST/en-IN/INR defaults; secure cookies in production; `.gitignore` blocks `.env*` but keeps `.env.example`; `.env.example` has placeholders only; no API-key / private-key patterns in any source file |
 
+### Browser click-through (sandbox, 2026-11-28)
+
+Headless Chromium (Playwright) against the production builds (`pnpm start:api` + `pnpm start:web`), fresh MariaDB 11.8.9 database, synthetic founder `founder@example.invalid`. Results:
+
+| Check | Result |
+|---|---|
+| Logged-out visit to `/`, `/businesses`, `/businesses/BUS-031` | All three redirect straight to `/login` — **0 console errors, 0 failed requests** (fixed: the pages used to load first, call the API, get two 401s and only then redirect; now `apps/web/proxy.ts` checks the session on the server before any page code runs) |
+| Login with password + 6-digit authenticator code | **Passed** |
+| Desktop 1280×800 portfolio | 100 businesses; after scrolling 1500px the table header stays pinned at the top of the window (`position: sticky`, top = 0) |
+| Sector filter "Healthcare" | 10 of 100 shown, all Healthcare |
+| BUS-031 detail + one stage change (Idea → Research, synthetic reason) | Saved, shown in history |
+| Phone 390×844 (2× pixel density) | Portfolio shows one **card per business** instead of the table; BUS-031 detail shows facts in one column and the history as cards |
+| No sideways scrolling (page `scrollWidth` ≤ window width) | **OK on every page** at 1280px, 700px (tablet) and 390px: login, MFA, portfolio, filtered portfolio, BUS-031 detail |
+| Logout | Back to `/login`; `/businesses` then redirects to `/login` |
+| Whole run | **0 console errors, 0 failed requests** |
+
+Visual fixes made during this check: the phone history cards were also showing under the history table on desktop (CSS order bug, fixed); "Proposed (not launched)" no longer wraps in the desktop portfolio table (kept on one line only on screens ≥ 960px, so tablets do not scroll sideways). `pnpm test` re-run after the fixes: **69 passed, 0 failed**.
+
 End-to-end run through the Next.js server (sandbox, synthetic founder): `/api/health` 200 · POST `/api/auth/signup` **404** · login → 200 with `Set-Cookie: …; HttpOnly; SameSite=Strict`, Max-Age 300 · `/api/businesses` before MFA **401** · MFA → 200 · `/api/auth/me` returns the founder with 5 permissions · `/api/businesses` total **100**, BUS-001…BUS-100 · filter sector 4 + proposed + idea → 10 businesses, all regulated · PATCH BUS-007 stage → research **200** · pages `/login`, `/login/mfa`, `/businesses`, `/businesses/BUS-007` → 200; `/signup`, `/register` → **404** · logout → `/api/auth/me` **401**. The audit log then held 5 rows (founder created, password verified, login succeeded, business.status_changed with business_id, logout) with IP 127.0.0.1 forwarded correctly.
 
 ---
@@ -195,7 +213,7 @@ End-to-end run through the Next.js server (sandbox, synthetic founder): `/api/he
 ## 8. Not done / known limits (be aware before Gate G2)
 
 1. **Not run on the founder's Mac or on MySQL 8.** Everything was tested on MariaDB 11.8.9 in Hark's sandbox. MySQL 8 via Homebrew is the approved local database (D-03) and should work (the schema was loaded on MySQL 8.0.40 in Phase 1), but this Phase 2 code has **not** been run against it. MySQL 8's default login method (`caching_sha2_password`) over plain local TCP is supported by the `mysql2` library, but is **UNVERIFIED** here.
-2. **Pages were not clicked through in a real browser.** The web build passed and every page returned HTTP 200 through the server, and every API call the pages make was tested — but the screens (forms, filters, buttons) were not visually checked in a browser. Please do that at Gate G2.
+2. **Browser click-through done in the sandbox (headless Chromium); only the founder's Mac is untested.** See "Browser click-through" in section 7. Please still click through once on your Mac at Gate G2.
 3. **The interactive prompts of `pnpm create-founder`** (hidden password typing, confirm-code step) were not tested — only the non-interactive mode (`FOUNDER_EMAIL`, `FOUNDER_NAME`, `FOUNDER_PASSWORD` environment variables). If you use that mode, do not leave the password in your shell history.
 4. **No TOTP replay protection:** the same 6-digit code can be used more than once within its ~90-second validity window. Planned hardening.
 5. **No step-up MFA yet** (re-entering a code before sensitive actions). Not needed in Phase 2 because there are no approvals, kill switches or permission changes in the app yet.
@@ -215,7 +233,8 @@ End-to-end run through the Next.js server (sandbox, synthetic founder): `/api/he
 | Path | What |
 |---|---|
 | `apps/api` | API server (Fastify + TypeScript). `src/guard.ts` = deny-by-default access check; `src/routes/` = auth and business endpoints; `src/cli/create-founder.ts` |
-| `apps/web` | Next.js pages: `app/login`, `app/login/mfa`, `app/businesses`, `app/businesses/[code]` |
+| `apps/web` | Next.js pages: `app/login`, `app/login/mfa`, `app/businesses`, `app/businesses/[code]`; `app/globals.css` (pinned table header, phone card layout below 640px) |
+| `apps/web/proxy.ts` | Next.js 16 "proxy" (formerly middleware): before `/` and `/businesses/*` render, asks the API `/auth/me`; no or invalid session → redirect to `/login`, so logged-out visits make no failing API calls. Convenience only — the API still checks every request. |
 | `packages/config` | Reads and checks `.env.local` (zod) |
 | `packages/database` | Connection pool + migration runner (`schema_migrations` table) |
 | `packages/auth` | Passwords (Argon2id), TOTP, sessions, lockout, `createFounder` |

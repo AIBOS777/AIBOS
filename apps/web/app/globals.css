@@ -48,7 +48,14 @@ table { width: 100%; border-collapse: collapse; background: var(--card); }
 th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--line); font-size: 0.92rem; vertical-align: top; }
 /* Keep IDs like BUS-001 and dates on one line (they wrapped at the hyphen). */
 td:first-child:not([colspan]) { white-space: nowrap; }
-th { color: var(--muted); font-weight: 600; background: #fafbfc; position: sticky; top: 0; }
+/* Pinned header: sticks to the top of the window while the long portfolio scrolls.
+   Works only because no ancestor (.table-card, .page, body) sets overflow. The bottom rule is a
+   shadow because collapsed borders scroll away with sticky cells. */
+th {
+  color: var(--muted); font-weight: 600; background: #fafbfc;
+  position: sticky; top: 0; z-index: 1;
+  border-bottom: 0; box-shadow: inset 0 -1px 0 var(--line);
+}
 .badge { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.78rem; border: 1px solid var(--line); margin-right: 0.25rem; }
 .badge.reg { border-color: #f0c36d; color: var(--warn); }
 .badge.int { border-color: #9db4f0; color: var(--accent); }
@@ -60,9 +67,45 @@ th { color: var(--muted); font-weight: 600; background: #fafbfc; position: stick
 dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.25rem; margin: 0; }
 dl.facts dt { color: var(--muted); }
 dl.facts dd { margin: 0; }
+.wrap { overflow-wrap: anywhere; }
+.table-card { padding: 0; }
+.table-card th:first-child { border-top-left-radius: 10px; }
+.table-card th:last-child { border-top-right-radius: 10px; }
+/* Cards used on phones (portfolio list, status history). */
+.biz-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.biz-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1rem; min-width: 0; }
+.biz-card-title { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
+.biz-card-title a { text-decoration: none; }
+.biz-card-title a:hover, .biz-card-title a:focus-visible { text-decoration: underline; }
+.biz-code { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; margin-right: 0.25rem; }
+.biz-badges { margin-top: 0.4rem; }
+/* Exactly one of each desktop/phone pair is shown; display: none also hides the other from screen readers.
+   .biz-cards.mobile-only is listed too because .biz-cards sets display: grid and would otherwise win
+   (the status-history card list showed under the history table on desktop). */
+.mobile-only, .biz-cards.mobile-only { display: none; }
+/* Portfolio table on wide screens: keep short values such as "Proposed (not launched)" on one line;
+   long business names wrap instead. Not applied on narrower tablets, where it would push the table wider than the window. */
+@media (min-width: 960px) {
+  .portfolio-table td:nth-child(4), .portfolio-table td:nth-child(5) { white-space: nowrap; }
+}
+dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.3rem 0.9rem; margin: 0.6rem 0 0; font-size: 0.9rem; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
 .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
 
 /* Phones: let the header wrap under the brand instead of squeezing the brand onto two lines. */
 @media (max-width: 560px) {
   .topbar { flex-wrap: wrap; gap: 0.25rem 1rem; padding: 0.75rem 1rem; }
+}
+
+/* Phones (390px class): cards instead of wide tables, single-column facts, no sideways page scroll. */
+@media (max-width: 640px) {
+  .page { padding: 1rem; }
+  .desktop-only { display: none; }
+  .mobile-only { display: block; }
+  .biz-cards.mobile-only { display: grid; }
+  dl.facts { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+  dl.facts dd { margin-bottom: 0.5rem; }
+  .metrics { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 }

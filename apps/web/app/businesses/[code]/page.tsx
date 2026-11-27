@@ -73,14 +73,14 @@ export default function BusinessDetailPage() {
       {error && <p className="error">{error}</p>}
       {biz && (
         <>
-          <h1>
+          <h1 className="wrap">
             {biz.code} · {biz.name}{' '}
             {biz.isInternal && <span className="badge int">Internal</span>}
             {biz.isRegulated && <span className="badge reg">Regulated</span>}
           </h1>
 
           <div className="card">
-            <dl className="facts">
+            <dl className="facts wrap">
               <dt>Sector</dt><dd>{biz.sector}</dd>
               <dt>Stage</dt><dd>{biz.stage.name}</dd>
               <dt>Status</dt><dd>{biz.status.name}</dd>
@@ -131,27 +131,50 @@ export default function BusinessDetailPage() {
           )}
 
           <h2>Stage and status history</h2>
-          <div className="card" style={{ padding: 0 }}>
-            <table>
-              <thead>
-                <tr><th>When (IST)</th><th>Stage</th><th>Status</th><th>Reason</th><th>By</th></tr>
-              </thead>
-              <tbody>
-                {biz.history.length === 0 && (
-                  <tr><td colSpan={5} className="muted">No changes yet. Every business starts as Proposed / Idea.</td></tr>
-                )}
+          {biz.history.length === 0 ? (
+            <p className="card muted">No changes yet. Every business starts as Proposed / Idea.</p>
+          ) : (
+            <>
+              <div className="card table-card desktop-only">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">When (IST)</th>
+                      <th scope="col">Stage</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Reason</th>
+                      <th scope="col">By</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {biz.history.map((h, i) => (
+                      <tr key={i}>
+                        <td>{formatDateTimeIST(h.changedAt)}</td>
+                        <td>{h.fromStage} → {h.toStage}</td>
+                        <td>{h.fromStatus} → {h.toStatus}</td>
+                        <td className="wrap">{h.reason}</td>
+                        <td>{h.changedBy}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {/* Phones: one card per change instead of a 5-column table. */}
+              <ol className="biz-cards mobile-only" aria-label="Stage and status changes">
                 {biz.history.map((h, i) => (
-                  <tr key={i}>
-                    <td>{formatDateTimeIST(h.changedAt)}</td>
-                    <td>{h.fromStage} → {h.toStage}</td>
-                    <td>{h.fromStatus} → {h.toStatus}</td>
-                    <td>{h.reason}</td>
-                    <td>{h.changedBy}</td>
-                  </tr>
+                  <li key={i} className="biz-card">
+                    <dl className="kv">
+                      <dt>When (IST)</dt><dd>{formatDateTimeIST(h.changedAt)}</dd>
+                      <dt>Stage</dt><dd>{h.fromStage} → {h.toStage}</dd>
+                      <dt>Status</dt><dd>{h.fromStatus} → {h.toStatus}</dd>
+                      <dt>Reason</dt><dd className="wrap">{h.reason}</dd>
+                      <dt>By</dt><dd>{h.changedBy}</dd>
+                    </dl>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </ol>
+            </>
+          )}
         </>
       )}
     </>

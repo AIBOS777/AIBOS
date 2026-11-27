@@ -100,16 +100,18 @@ export default function BusinessesPage() {
         </p>
       )}
 
-      <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-        <table>
+      {/* Desktop/tablet: a table whose header stays pinned while the page scrolls.
+          No overflow wrapper here on purpose: an overflow container would cancel position: sticky. */}
+      <div className="card table-card desktop-only">
+        <table className="portfolio-table">
           <thead>
             <tr>
-              <th>ID</th>
-              <th>Business</th>
-              <th>Sector</th>
-              <th>Stage</th>
-              <th>Status</th>
-              <th>Health score</th>
+              <th scope="col">ID</th>
+              <th scope="col">Business</th>
+              <th scope="col">Sector</th>
+              <th scope="col">Stage</th>
+              <th scope="col">Status</th>
+              <th scope="col">Health score</th>
             </tr>
           </thead>
           <tbody>
@@ -118,13 +120,12 @@ export default function BusinessesPage() {
                 <td><Link href={`/businesses/${b.code}`}>{b.code}</Link></td>
                 <td>
                   <Link href={`/businesses/${b.code}`}>{b.name}</Link>{' '}
-                  {b.isInternal && <span className="badge int">Internal</span>}
-                  {b.isRegulated && <span className="badge reg">Regulated</span>}
+                  <Badges b={b} />
                 </td>
                 <td>{b.sector}</td>
                 <td>{b.stage.name}</td>
                 <td>{b.status.name}</td>
-                <td>{b.healthScore === null ? <span className="nc">{NOT_CONNECTED}</span> : b.healthScore}</td>
+                <td><Health b={b} /></td>
               </tr>
             ))}
             {data && data.businesses.length === 0 && (
@@ -136,6 +137,46 @@ export default function BusinessesPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Phones (640px and narrower): one card per business. CSS shows exactly one of the two
+          views (display: none also hides the other from screen readers). */}
+      <div className="mobile-only">
+        {data && data.businesses.length === 0 && <p className="muted">No businesses match these filters.</p>}
+        {!data && !error && <p className="muted">Loading…</p>}
+        {data && data.businesses.length > 0 && (
+          <ul className="biz-cards" aria-label="Businesses">
+            {data.businesses.map((b) => (
+              <li key={b.code} className="biz-card">
+                <h2 className="biz-card-title">
+                  <Link href={`/businesses/${b.code}`}>
+                    <span className="biz-code">{b.code}</span> {b.name}
+                  </Link>
+                </h2>
+                {(b.isInternal || b.isRegulated) && <div className="biz-badges"><Badges b={b} /></div>}
+                <dl className="kv">
+                  <dt>Sector</dt><dd>{b.sector}</dd>
+                  <dt>Stage</dt><dd>{b.stage.name}</dd>
+                  <dt>Status</dt><dd>{b.status.name}</dd>
+                  <dt>Health score</dt><dd><Health b={b} /></dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </>
   );
+}
+
+function Badges({ b }: { b: BusinessSummary }) {
+  return (
+    <>
+      {b.isInternal && <span className="badge int">Internal</span>}
+      {b.isRegulated && <span className="badge reg">Regulated</span>}
+    </>
+  );
+}
+
+function Health({ b }: { b: BusinessSummary }) {
+  return b.healthScore === null ? <span className="nc">{NOT_CONNECTED}</span> : <>{b.healthScore}</>;
 }
