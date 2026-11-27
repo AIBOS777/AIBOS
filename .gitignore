@@ -1,4 +1,21 @@
-.DS_Store
+# Dependencies and build output
+node_modules/
+dist/
+.next/
+out/
+*.tsbuildinfo
+coverage/
+
+# Secrets: NEVER commit these. Only .env.example (placeholders) is committed.
 .env
-*.env
-SPEC_master_prompt.txt
+.env.*
+!.env.example
+
+# Local database files and logs
+*.log
+infrastructure/local/data/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

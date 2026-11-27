@@ -76,6 +76,30 @@ Format: lightweight ADR (Architecture Decision Record).
 - **Why:** Keeps the founder in control and prevents costly or irreversible mistakes by AI.
 - **Founder approval:** ☑ Approved · Date: 2026-11-25
 
+## D-08 — Phase 2 login built in-house (not Better Auth)
+
+- **Status:** Proposed — awaiting founder approval (made during the Phase 2 build, 2026-11-25)
+- **Context:** TECHNOLOGY_COMPARISON.md §8 recommended Better Auth. AI-BOS has exactly one founder, no signup, and the schema already defines `users` / `user_sessions`.
+- **Decision:** Small hand-written login in `packages/auth` following the Lucia session guide: Argon2id (`@node-rs/argon2`), TOTP (`otpauth`), database sessions storing only token hashes, lockout and rate limits counted in `security_events`.
+- **Why:** Fits the existing tables exactly (Better Auth expects its own tables), no signup code to switch off, about 600 readable lines, fully covered by tests.
+- **Trade-off:** We own the security code; it must be reviewed in Phase 8. Passkeys and step-up MFA are not included yet.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-09 — Phase 2 database access with plain SQL (`mysql2`), Drizzle deferred
+
+- **Status:** Proposed — awaiting founder approval (2026-11-25)
+- **Context:** TECHNOLOGY_COMPARISON.md §5 recommended Drizzle ORM. The schema is already written as SQL files (001/002).
+- **Decision:** Keep the `.sql` files in `database/` as the single source of truth, applied by a tiny runner that records each file in `schema_migrations`. Queries use `mysql2` with `?` placeholders (no string-built SQL). Web: Fastify for the API, Next.js 16 for pages, plain CSS (Tailwind deferred to Phase 3 design work).
+- **Why:** One schema definition instead of two, easy to read for a beginner, nothing to keep in sync. Drizzle can still be added later on top of the same tables.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-10 — Authenticator (TOTP) secret stored encrypted in the database
+
+- **Status:** Proposed — awaiting founder approval (2026-11-25)
+- **Decision:** The TOTP seed is stored AES-256-GCM-encrypted in `user_mfa_secrets` (migration 003). The encryption key lives only in `.env.local` as `MFA_ENCRYPTION_KEY`; `secret_references` records where it is (never its value). Recovery codes are stored only as SHA-256 hashes.
+- **Why:** The seed must be readable by the server to check codes, so it cannot be one-way hashed; encryption with a key kept outside the database means a database copy alone is not enough.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
 ---
 
 ## Decisions requiring founder approval (open list)
@@ -97,3 +121,4 @@ Format: lightweight ADR (Architecture Decision Record).
 | 13 | Hosting target for staging/production (Hostinger vs alternative) | Phase 9 | Any purchase requires documented cost and separate approval. |
 | 14 | Production deployment | Phase 9 | Written approval after verified backup and staging acceptance. |
 | 15 | Any change to the "private HQ only" strategy | Any time | Would supersede D-01. |
+| 16 | Approve D-08, D-09, D-10 (Phase 2 build choices: in-house login, plain SQL, encrypted TOTP seed) | Gate G2 | See docs/PHASE2_SETUP.md §8. |
