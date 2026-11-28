@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { NOT_CONNECTED, type BusinessSummary, type Lookups } from '@aibos/shared';
 import { api, isUnauthenticated } from '../../lib/api';
-import { SessionBar } from '../../lib/SessionBar';
 
 interface ListResponse {
   total: number;
@@ -25,6 +24,17 @@ export default function BusinessesPage() {
   const [stage, setStage] = useState('');
   const [status, setStatus] = useState('');
   const [q, setQ] = useState('');
+  const [ready, setReady] = useState(false);
+
+  // Filters can arrive in the link, e.g. /businesses?sector=4 from the portfolio dashboard.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    setSector(p.get('sector') ?? '');
+    setStage(p.get('stage') ?? '');
+    setStatus(p.get('status') ?? '');
+    setQ(p.get('q') ?? '');
+    setReady(true);
+  }, []);
 
   const query = useMemo(() => {
     const p = new URLSearchParams();
@@ -43,6 +53,7 @@ export default function BusinessesPage() {
   }, [router]);
 
   useEffect(() => {
+    if (!ready) return;
     const t = setTimeout(() => {
       api<ListResponse>(`/businesses${query}`)
         .then((d) => {
@@ -55,12 +66,12 @@ export default function BusinessesPage() {
         });
     }, 200);
     return () => clearTimeout(t);
-  }, [query, router]);
+  }, [query, router, ready]);
 
   return (
     <>
-      <SessionBar />
-      <h1>Portfolio</h1>
+      <p><Link href="/portfolio">← Portfolio dashboard</Link></p>
+      <h1>Business registry</h1>
       <div className="card" style={{ marginBottom: '1rem' }}>
         <div className="filters">
           <div>

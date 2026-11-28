@@ -25,6 +25,8 @@ export interface AuditEntry {
   /** e.g. user, user_session, business */
   entityType: string;
   entityId?: number | null;
+  /** The approval this change belongs to (Phase 3 approval centre). Included in the row hash when set. */
+  approvalId?: number | null;
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
   requestId?: string | null;
@@ -72,6 +74,8 @@ interface HashInput {
   before: unknown;
   after: unknown;
   requestId: string | null;
+  /** Only present when the row is linked to an approval, so rows written before Phase 3 hash exactly as before. */
+  approvalId?: number;
 }
 
 export function computeRowHash(input: HashInput): string {
@@ -114,13 +118,14 @@ async function appendWithConnection(conn: PoolConnection, entry: AuditEntry): Pr
     after,
     requestId: entry.requestId ?? null,
   };
+  if (entry.approvalId !== undefined && entry.approvalId !== null) row.approvalId = entry.approvalId;
   const hash = computeRowHash(row);
   const res = await execute(
     conn,
     `INSERT INTO audit_logs
        (occurred_at, actor_type, actor_user_id, actor_agent_id, business_id, action, entity_type, entity_id,
-        before_data, after_data, request_id, ip_address, prev_row_sha256, row_sha256)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, INET6_ATON(?), ?, ?)`,
+        before_data, after_data, approval_id, request_id, ip_address, prev_row_sha256, row_sha256)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, INET6_ATON(?), ?, ?)`,
     [
       occurred,
       row.actorType,
@@ -132,6 +137,7 @@ async function appendWithConnection(conn: PoolConnection, entry: AuditEntry): Pr
       row.entityId,
       before === null ? null : JSON.stringify(before),
       after === null ? null : JSON.stringify(after),
+      row.approvalId ?? null,
       row.requestId,
       normaliseIp(entry.ip),
       prev,
@@ -200,12 +206,13 @@ export async function verifyAuditChain(db: Queryable): Promise<ChainCheck> {
     before_data: unknown;
     after_data: unknown;
     request_id: string | null;
+    approval_id: number | null;
     prev_row_sha256: string | null;
     row_sha256: string | null;
   }>(db, 'SELECT * FROM audit_logs ORDER BY id ASC');
   let prev: string | null = null;
   for (const r of rows) {
-    const expected = computeRowHash({
+    const input: HashInput = {
       prev,
       occurredAt: new Date(r.occurred_at).toISOString(),
       actorType: r.actor_type,
@@ -218,7 +225,9 @@ export async function verifyAuditChain(db: Queryable): Promise<ChainCheck> {
       before: parseJsonColumn(r.before_data),
       after: parseJsonColumn(r.after_data),
       requestId: r.request_id,
-    });
+    };
+    if (r.approval_id !== null && r.approval_id !== undefined) input.approvalId = Number(r.approval_id);
+    const expected = computeRowHash(input);
     if (r.prev_row_sha256 !== prev || r.row_sha256 !== expected) {
       return { ok: false, checked: rows.length, firstBadId: Number(r.id) };
     }

@@ -18,7 +18,7 @@ export default function MfaPage() {
     setError(null);
     try {
       await api('/auth/mfa', { method: 'POST', body: { code } });
-      router.push('/businesses');
+      router.push('/');
     } catch (err) {
       if (err instanceof ApiError && (err.code === 'invalid_session' || err.code === 'rate_limited')) {
         setError(`${err.message} Returning to login…`);

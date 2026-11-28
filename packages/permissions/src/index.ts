@@ -18,6 +18,10 @@ export const PERMISSIONS = {
   AUDIT_READ: 'audit.read',
   APPROVAL_DECIDE: 'approval.decide',
   PERMISSION_CHANGE: 'permission.change',
+  // Phase 3 (migration 004)
+  TASK_READ: 'task.read',
+  TASK_MANAGE: 'task.manage',
+  APPROVAL_READ: 'approval.read',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS] | (string & {});

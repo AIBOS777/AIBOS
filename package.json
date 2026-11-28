@@ -1,8 +1,8 @@
 {
   "name": "ai-bos",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "AI-BOS: private founder-only business operating system (Phase 2 core foundation)",
+  "description": "AI-BOS: private founder-only business operating system (Phase 3 command centre)",
   "type": "module",
   "engines": {
     "node": ">=22"
@@ -16,7 +16,8 @@
     "dev:api": "pnpm --filter @aibos/api run dev",
     "dev:web": "pnpm --filter @aibos/web run dev",
     "start:api": "pnpm --filter @aibos/api run start",
-    "start:web": "pnpm --filter @aibos/web run start"
+    "start:web": "pnpm --filter @aibos/web run start",
+    "seed:sample": "pnpm --filter @aibos/api run seed:sample"
   },
   "devDependencies": {
     "@aibos/api": "workspace:*",

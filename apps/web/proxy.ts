@@ -37,5 +37,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
 export const config = {
   // Every page that shows data. /login, /login/mfa and /api/* are not matched.
-  matcher: ['/', '/businesses/:path*'],
+  matcher: ['/', '/portfolio', '/businesses/:path*', '/tasks/:path*', '/approvals/:path*'],
 };
