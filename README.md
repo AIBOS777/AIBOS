@@ -1,10 +1,11 @@
 # AI-BOS — AI Business Operating System
 
 > **Private internal headquarters software. Not a product for sale.**
-> Status: **Phase 3 (Command Centre) built and tested in Hark's sandbox (2026-11-28) — awaiting founder Gate G3.**
+> Status: **Phase 3 (Command Centre) built and tested in Hark's sandbox (2026-11-28) — approved at Gate G3 and merged.**
 > Phase 2 (founder-only login with MFA, permissions, audit log, 100-business registry) was approved at Gate G2 and merged.
 > Phase 3 adds the founder Home dashboard, portfolio dashboard, task board, approval centre (record-only) and light/dark theme; 98/98 automated tests pass on MariaDB 11.8.9.
 > Not yet run on the founder's Mac, nothing deployed. How to run it: [docs/PHASE2_SETUP.md](docs/PHASE2_SETUP.md), then [docs/PHASE3_SETUP.md](docs/PHASE3_SETUP.md).
+> Quickest way to try it in your browser: [docs/OPEN_IN_CODESPACES.md](docs/OPEN_IN_CODESPACES.md).
 
 ---
 
