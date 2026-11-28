@@ -9,7 +9,6 @@
 // Non-interactive use (e.g. a scripted local setup) can set FOUNDER_EMAIL, FOUNDER_NAME
 // and FOUNDER_PASSWORD in the environment instead. Never put these in a committed file.
 
-import { createInterface } from 'node:readline';
 import { loadConfig } from '@aibos/config';
 import { createPool } from '@aibos/database';
 import {
@@ -21,23 +20,7 @@ import {
   founderExists,
   verifyTotp,
 } from '@aibos/auth';
-
-function ask(question: string, hidden = false): Promise<string> {
-  return new Promise((resolve) => {
-    const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    if (hidden) {
-      // Print the question, then hide every typed character.
-      const out = rl as unknown as { _writeToOutput: (s: string) => void; output: NodeJS.WriteStream };
-      process.stdout.write(question);
-      out._writeToOutput = () => undefined;
-    }
-    rl.question(hidden ? '' : question, (answer) => {
-      rl.close();
-      if (hidden) process.stdout.write('\n');
-      resolve(answer.trim());
-    });
-  });
-}
+import { ask } from './prompt.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();

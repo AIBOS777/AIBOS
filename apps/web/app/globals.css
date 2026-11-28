@@ -101,6 +101,7 @@ a { color: var(--accent); }
 }
 .mainnav a:hover { color: var(--ink); }
 .mainnav a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--accent); }
+.nav-short, .nav-short-sr { display: none; }
 .nav-count { display: inline-block; min-width: 1.4em; margin-left: 0.3rem; padding: 0 0.35rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 0.78rem; text-align: center; }
 
 /* ---------- Page and generic blocks ---------- */
@@ -158,6 +159,7 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .dlabel.actual { color: var(--ok); background: var(--ok-soft); }
 .dlabel.sample { color: var(--warn); background: var(--warn-soft); }
 .dlabel.estimate, .dlabel.forecast { color: var(--accent); background: var(--accent-soft); }
+.dlabel.unverified { color: var(--warn); background: var(--warn-soft); border-style: dashed; }
 .dlabel.nc { color: var(--muted); background: transparent; border-style: dashed; }
 
 /* ---------- Tiles ---------- */
@@ -258,13 +260,28 @@ dl.kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0
 dl.kv dt { color: var(--muted); }
 dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
+/* ---------- AI Gateway (Phase 4) ---------- */
+.cards-2 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.cards-3 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.kill { border-left: 4px solid var(--ok); }
+.kill.engaged { border-left-color: var(--danger); background: var(--danger-soft); }
+.kill-form { display: flex; gap: 0 0.75rem; align-items: flex-end; flex-wrap: wrap; }
+.kill-form button { margin-top: 0.75rem; }
+.danger-text { color: var(--danger); }
+.ok-text { color: var(--ok); }
+.caps { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.caps .badge { margin: 0; white-space: nowrap; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; overflow-wrap: anywhere; }
+.result { margin-top: 1rem; border: 1px solid var(--line); border-radius: 8px; padding: 0.8rem 0.9rem; background: var(--card-2); min-width: 0; }
+pre.json { margin: 0.6rem 0 0; padding: 0.7rem; background: var(--card); border: 1px solid var(--line); border-radius: 6px; font-size: 0.85rem; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+
 /* ---------- Narrow screens ---------- */
 @media (max-width: 720px) {
   .topbar { padding: 0.6rem 1rem; flex-wrap: nowrap; }
   .topbar-right { flex-wrap: nowrap; gap: 0.5rem; }
   .env-note, .user-name { display: none; }
   .mainnav ul { padding: 0 0.5rem; justify-content: space-between; }
-  .mainnav a { padding: 0.6rem 0.45rem; font-size: 0.9rem; }
+  .mainnav a { padding: 0.6rem 0.4rem; font-size: 0.88rem; white-space: nowrap; }
 }
 @media (max-width: 640px) {
   .page { padding: 1rem; }
@@ -281,4 +298,10 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .bars li { grid-template-columns: 6.5rem minmax(0, 1fr) 2.2rem; }
   .board { grid-template-columns: minmax(0, 1fr); }
   .brand small { display: none; }
+}
+/* Five menu items do not fit on small phones: "AI Gateway" becomes "AI" (screen readers still hear the full name). */
+@media (max-width: 480px) {
+  .nav-long { display: none; }
+  .nav-short { display: inline; }
+  .nav-short-sr { display: block; }
 }

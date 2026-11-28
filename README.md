@@ -1,10 +1,10 @@
 # AI-BOS — AI Business Operating System
 
 > **Private internal headquarters software. Not a product for sale.**
-> Status: **Phase 3 (Command Centre) built and tested in Hark's sandbox (2026-11-28) — approved at Gate G3 and merged.**
-> Phase 2 (founder-only login with MFA, permissions, audit log, 100-business registry) was approved at Gate G2 and merged.
-> Phase 3 adds the founder Home dashboard, portfolio dashboard, task board, approval centre (record-only) and light/dark theme; 98/98 automated tests pass on MariaDB 11.8.9.
-> Not yet run on the founder's Mac, nothing deployed. How to run it: [docs/PHASE2_SETUP.md](docs/PHASE2_SETUP.md), then [docs/PHASE3_SETUP.md](docs/PHASE3_SETUP.md).
+> Status: **Phase 4 (AI Gateway) built and tested in Hark's sandbox (2026-11-28) — draft, awaiting Gate G4.**
+> Phases 2 (login with MFA, permissions, audit log, registry) and 3 (Command Centre) were approved at Gates G2/G3 and merged.
+> Phase 4 adds the AI Gateway: free only, paid spending cap ₹0, every AI call checked and logged. **No real AI is connected:** only a built-in offline "Test model (no AI)" runs. 151/151 automated tests pass on MariaDB 11.8.9.
+> Not yet run on the founder's Mac, nothing deployed. How to run it: [docs/PHASE2_SETUP.md](docs/PHASE2_SETUP.md), then [docs/PHASE3_SETUP.md](docs/PHASE3_SETUP.md), then [docs/PHASE4_SETUP.md](docs/PHASE4_SETUP.md).
 > Quickest way to try it in your browser: [docs/OPEN_IN_CODESPACES.md](docs/OPEN_IN_CODESPACES.md).
 
 ---
@@ -46,8 +46,9 @@ decides so and records it in the [Decision Log](docs/DECISION_LOG.md).
 | 0 | Environment audit (Mac, Antigravity/REA, Hostinger) | **Planning** — checklists prepared, **no audit has been run yet**. All environment facts are UNKNOWN. |
 | 1 | Architecture and project foundation | **Planning** — documents being drafted, awaiting founder review. |
 | 2 | Core foundation | **Gate G2 approved, merged to main.** See [PHASE2_SETUP.md](docs/PHASE2_SETUP.md). |
-| 3 | Command Centre | **Built and tested in Hark's sandbox (2026-11-28)** — 98/98 tests pass; awaiting Gate G3. See [PHASE3_SETUP.md](docs/PHASE3_SETUP.md). |
-| 4–9 | AI Gateway … deployment | **Not started.** |
+| 3 | Command Centre | **Gate G3 approved, merged to main.** See [PHASE3_SETUP.md](docs/PHASE3_SETUP.md). |
+| 4 | AI Gateway | **Built and tested in Hark's sandbox (2026-11-28)** — 151/151 tests pass; free only, ₹0 cap, no real AI connected; awaiting Gate G4. See [PHASE4_SETUP.md](docs/PHASE4_SETUP.md). |
+| 5–9 | AI Workforce … deployment | **Not started.** |
 
 What the founder should do next: open the [Founder Action Checklist](docs/FOUNDER_ACTION_CHECKLIST.md).
 
@@ -94,8 +95,9 @@ ai-bos/
 │   ├── auth/                  # Login, sessions, MFA
 │   ├── permissions/           # Roles, permissions, business-unit data isolation, approval rules
 │   ├── audit/                 # Audit log writer used by every module                              [added]
-│   ├── ai-core/               # The provider-independent AI gateway: routing, cost limits, validation
-│   ├── ai-providers/          # One adapter per provider (gemini, groq, openrouter, ollama, openai, anthropic)
+│   ├── ai-gateway/            # Phase 4: the AI gateway AND its provider adapters (routing, limits, validation, logging)
+│   ├── ai-core/               # (merged into ai-gateway, see D-15)
+│   ├── ai-providers/          # (merged into ai-gateway, see D-15)
 │   ├── agent-engine/          # Agent definitions, permissions and execution rules
 │   ├── workflow-engine/       # Task queue, task states, retries, dependencies, scheduling
 │   ├── integrations/          # Replaceable adapters: email, WhatsApp, GitHub, payments, accounting…  [added]
@@ -133,7 +135,7 @@ ai-bos/
 | **Flattened** `docs/` | The 14 required planning docs live directly in `docs/` so they are easy to find; sub-folders are created only when content grows. |
 | **No microservices** | Spec requires a modular monolith first. Fewer moving parts = cheaper, easier for a beginner to run and back up. |
 
-> Phase 2 created this structure. `apps/web`, `apps/api` and `packages/{shared,config,database,auth,permissions,audit}` contain working code; the other folders hold only a README until their phase. Migrations live in the root `database/` folder (001, 002, 003, 004).
+> Phase 2 created this structure. `apps/web`, `apps/api` and `packages/{shared,config,database,auth,permissions,audit,ai-gateway}` contain working code; the other folders hold only a README until their phase. Migrations live in the root `database/` folder (001 to 005).
 
 ## 6. Ground rules (short version)
 

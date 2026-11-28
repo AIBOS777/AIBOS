@@ -20,6 +20,7 @@
     "seed:sample": "pnpm --filter @aibos/api run seed:sample"
   },
   "devDependencies": {
+    "@aibos/ai-gateway": "workspace:*",
     "@aibos/api": "workspace:*",
     "@aibos/audit": "workspace:*",
     "@aibos/auth": "workspace:*",

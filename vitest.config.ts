@@ -10,6 +10,8 @@ export default defineConfig({
   ssr: { resolve: { conditions: ['source'], externalConditions: ['source'] } },
   test: {
     include: ['tests/**/*.test.ts'],
+    // Blocks all HTTP(S)/fetch in every test file: no test can reach an AI provider (Phase 4).
+    setupFiles: ['tests/setup/no-network.ts'],
     environment: 'node',
     fileParallelism: false,
     testTimeout: 60_000,

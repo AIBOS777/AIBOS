@@ -113,6 +113,21 @@ const ACTIONS: Record<string, string> = {
   'approval.expired': 'Approval request expired',
   'approval.decision_denied': 'Approval decision refused',
   'sample.seeded': 'SAMPLE demo data loaded',
+  'ai.call_succeeded': 'AI call (gateway) completed',
+  'ai.call_failed': 'AI call (gateway) failed',
+  'ai.call_blocked': 'AI call blocked or stopped',
+  'ai.provider_enabled': 'AI provider enabled',
+  'ai.provider_disabled': 'AI provider disabled',
+  'ai.provider_change_refused': 'AI provider change refused',
+  'ai.kill_switch_engaged': 'Stop all AI: engaged',
+  'ai.kill_switch_released': 'Stop all AI: released',
+  'ai.kill_switch_refused': 'Kill switch change refused',
+  'ai.budget_changed': 'AI budget changed',
+  'ai.budget_created': 'AI budget added',
+  'ai.budget_change_refused': 'AI budget change refused',
+  'ai.model_status_changed': 'AI model status changed',
+  'ai.model_change_refused': 'AI model change refused',
+  'ai.paid_model_blocked': 'Paid AI model blocked',
 };
 
 export function actionText(action: string): string {

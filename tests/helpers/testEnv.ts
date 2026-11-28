@@ -12,6 +12,7 @@ import { loadEnvFiles, parseConfig, type AppConfig } from '@aibos/config';
 import { createPool, runMigrations, type Pool } from '@aibos/database';
 import { createFounder, createUser, currentTotp, type CreatedUser, type NewUserInput } from '@aibos/auth';
 import { buildApp } from '@aibos/api';
+import type { AIProviderAdapter, EnvSource } from '@aibos/ai-gateway';
 
 export const FOUNDER_PASSWORD = 'synthetic-founder-passphrase-42';
 export const CSRF = { 'x-aibos-csrf': '1' };
@@ -26,7 +27,11 @@ export interface TestEnv {
 }
 
 export async function setupTestEnv(
-  options: { beforeReady?: (app: FastifyInstance) => void | Promise<void> } = {},
+  options: {
+    beforeReady?: (app: FastifyInstance) => void | Promise<void>;
+    /** AI Gateway wiring for tests (fake adapters / fake env). Default: built-in adapters + an EMPTY env (no keys). */
+    ai?: { adapters?: Record<string, AIProviderAdapter>; env?: EnvSource };
+  } = {},
 ): Promise<TestEnv> {
   loadEnvFiles(); // lets you keep TEST_DATABASE_URL in .env.local
   const testUrl = process.env.TEST_DATABASE_URL;
@@ -56,7 +61,14 @@ export async function setupTestEnv(
     displayName: 'Synthetic Founder',
     password: FOUNDER_PASSWORD,
   });
-  const app = await buildApp({ config, pool, authLimits: { progressiveDelayMs: 0 }, beforeReady: options.beforeReady });
+  const app = await buildApp({
+    config,
+    pool,
+    authLimits: { progressiveDelayMs: 0 },
+    beforeReady: options.beforeReady,
+    // Tests never read the real environment for AI keys: an empty env means every real provider is NOT CONNECTED.
+    ai: { adapters: options.ai?.adapters, env: options.ai?.env ?? {} },
+  });
   await app.ready();
 
   return {
