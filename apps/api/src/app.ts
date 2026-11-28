@@ -9,6 +9,12 @@ import { AuthService, DEFAULT_LIMITS, type AuthLimits } from '@aibos/auth';
 import { registerGuard } from './guard.js';
 import { authRoutes } from './routes/auth.js';
 import { businessRoutes } from './routes/businesses.js';
+import { taskRoutes } from './routes/tasks.js';
+import { approvalRoutes } from './routes/approvals.js';
+import { dashboardRoutes } from './routes/dashboard.js';
+
+export { decideApproval } from './routes/approvals.js';
+export { newUlid } from './lib/common.js';
 
 export interface BuildAppOptions {
   config: AppConfig;
@@ -57,6 +63,9 @@ export async function buildApp(opts: BuildAppOptions): Promise<FastifyInstance> 
     pendingMinutes: opts.authLimits?.pendingSessionMinutes ?? DEFAULT_LIMITS.pendingSessionMinutes,
   });
   await app.register(businessRoutes, { pool });
+  await app.register(taskRoutes, { pool });
+  await app.register(approvalRoutes, { pool });
+  await app.register(dashboardRoutes, { pool });
 
   if (opts.beforeReady) await opts.beforeReady(app);
   return app;

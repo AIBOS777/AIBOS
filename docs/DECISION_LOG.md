@@ -100,6 +100,34 @@ Format: lightweight ADR (Architecture Decision Record).
 - **Why:** The seed must be readable by the server to check codes, so it cannot be one-way hashed; encryption with a key kept outside the database means a database copy alone is not enough.
 - **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
 
+## D-11 — Phase 3: task owner and an ACTUAL / SAMPLE label stored in the database
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** Migration `004_phase3_command_centre.sql` adds `tasks.owner_user_id` (the responsible person) and a `data_label` column (`actual` or `sample`) to `tasks` and `approvals`, plus three permissions (`task.read`, `task.manage`, `approval.read`). Demo rows from the optional `pnpm seed:sample` script are stored as `sample` and every dashboard counts them separately; they are never added to ACTUAL numbers.
+- **Why:** The 001 schema had no human owner for a task (only an AI agent) and no way to keep demo rows apart from real ones (FR-CC-11: demo data cannot be mixed with actual totals).
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-12 — Phase 3: approvals are record-only, need a reason, and expire
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** Approving or rejecting only records the decision (approval row, `approval_events` timeline, audit log row linked by `approval_id`). Nothing is executed. A reason (3–1000 characters) is required for both approve and reject. Deciding needs `approval.decide` **and** the founder flag **and** write access to the business; nobody decides their own request; agents/system identities are refused. A pending request past `expires_at` is shown as Expired and cannot be decided; the first attempt marks it `expired` (system event + audit row). The audit row hash now includes `approval_id` when it is set (older rows hash exactly as before).
+- **Why:** SECURITY_ARCHITECTURE §13 and D-07: human-only, single-use decisions; Phase 3 has no execution engine, so recording is the only safe behaviour.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-13 — Phase 3: manual task status moves (founder only)
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** The founder can move a task by hand along a fixed list of allowed moves (e.g. Created → Running → Completed). Completed, Failed and Cancelled are final (no reopening, no editing). Creating, editing and moving tasks need `task.manage` + the founder flag + write access to the business; other roles can only read tasks of the businesses granted to them. "Overdue" means past its due time and not finished; due times are entered and shown in IST and stored in UTC.
+- **Why:** FR-TW-02 (only valid transitions). Agents and the automatic queue (FR-TW-03..06) arrive in Phase 5/7 and will reuse these rules.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-14 — Phase 3: theme choice kept in the browser only
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** The light/dark theme follows the device setting; the header toggle stores the choice in the browser (`localStorage`, key `aibos-theme`), not in the database.
+- **Why:** No server change or personal data needed; each device can differ.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
 ---
 
 ## Decisions requiring founder approval (open list)
@@ -122,3 +150,4 @@ Format: lightweight ADR (Architecture Decision Record).
 | 14 | Production deployment | Phase 9 | Written approval after verified backup and staging acceptance. |
 | 15 | Any change to the "private HQ only" strategy | Any time | Would supersede D-01. |
 | 16 | Approve D-08, D-09, D-10 (Phase 2 build choices: in-house login, plain SQL, encrypted TOTP seed) | Gate G2 | See docs/PHASE2_SETUP.md §8. |
+| 17 | Approve D-11 to D-14 (Phase 3 choices: task owner + SAMPLE label in the database, record-only approvals with required reason, manual task moves, theme stored in the browser) | Gate G3 | See docs/PHASE3_SETUP.md. |

@@ -14,19 +14,20 @@ const one = async <T>(sql: string): Promise<T> => {
 };
 
 describe('database migrations', () => {
-  it('applies 001, 002 and 003 and records them in schema_migrations', async () => {
+  it('applies 001 to 004 and records them in schema_migrations', async () => {
     const [rows] = await env.pool.query('SELECT filename FROM schema_migrations ORDER BY filename');
     expect((rows as Array<{ filename: string }>).map((r) => r.filename)).toEqual([
       '001_initial_schema.sql',
       '002_seed_portfolio.sql',
       '003_phase2_auth_permissions.sql',
+      '004_phase3_command_centre.sql',
     ]);
   });
 
   it('is safe to run again (nothing re-applied)', async () => {
     const result = await runMigrations(env.config.DATABASE_URL);
     expect(result.applied).toEqual([]);
-    expect(result.skipped).toHaveLength(3);
+    expect(result.skipped).toHaveLength(4);
   });
 
   it('seeds exactly 100 businesses, all Proposed / Idea, with no invented metrics', async () => {

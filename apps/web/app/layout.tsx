@@ -1,5 +1,6 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { AppHeader } from '../lib/AppHeader';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -8,19 +9,25 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  colorScheme: 'light dark',
+};
+
+// Applies a theme the founder picked earlier (stored in this browser only) before the first paint,
+// so the page never flashes the wrong theme. Without a stored choice the device setting is used.
+const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('aibos-theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
-        <header className="topbar">
-          <a href="/businesses" className="brand">
-            <img src="/mark.svg" alt="" width={28} height={28} />
-            <span>AI-BOS</span>
-            <small>Founder Command Centre</small>
-          </a>
-          <span className="env-note">Private · Phase 2 · Times in IST</span>
-        </header>
-        <main className="page">{children}</main>
+        <AppHeader />
+        <main className="page" id="main">{children}</main>
       </body>
     </html>
   );

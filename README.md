@@ -1,9 +1,10 @@
 # AI-BOS — AI Business Operating System
 
 > **Private internal headquarters software. Not a product for sale.**
-> Status: **Phase 2 (Core foundation) code built and tested in Hark's sandbox (2026-11-25) — awaiting founder Gate G2.**
-> Founder-only login with MFA, permissions, audit log and the 100-business registry run locally; 69/69 automated tests pass on MariaDB 11.8.9.
-> Not yet run on the founder's Mac, nothing deployed. How to run it: [docs/PHASE2_SETUP.md](docs/PHASE2_SETUP.md).
+> Status: **Phase 3 (Command Centre) built and tested in Hark's sandbox (2026-11-28) — awaiting founder Gate G3.**
+> Phase 2 (founder-only login with MFA, permissions, audit log, 100-business registry) was approved at Gate G2 and merged.
+> Phase 3 adds the founder Home dashboard, portfolio dashboard, task board, approval centre (record-only) and light/dark theme; 98/98 automated tests pass on MariaDB 11.8.9.
+> Not yet run on the founder's Mac, nothing deployed. How to run it: [docs/PHASE2_SETUP.md](docs/PHASE2_SETUP.md), then [docs/PHASE3_SETUP.md](docs/PHASE3_SETUP.md).
 
 ---
 
@@ -43,8 +44,9 @@ decides so and records it in the [Decision Log](docs/DECISION_LOG.md).
 |---|---|---|
 | 0 | Environment audit (Mac, Antigravity/REA, Hostinger) | **Planning** — checklists prepared, **no audit has been run yet**. All environment facts are UNKNOWN. |
 | 1 | Architecture and project foundation | **Planning** — documents being drafted, awaiting founder review. |
-| 2 | Core foundation | **Built and tested in Hark's sandbox (2026-11-25)** — 69/69 tests pass; awaiting Gate G2 on the founder's Mac. See [PHASE2_SETUP.md](docs/PHASE2_SETUP.md). |
-| 3–9 | Command Centre … deployment | **Not started.** |
+| 2 | Core foundation | **Gate G2 approved, merged to main.** See [PHASE2_SETUP.md](docs/PHASE2_SETUP.md). |
+| 3 | Command Centre | **Built and tested in Hark's sandbox (2026-11-28)** — 98/98 tests pass; awaiting Gate G3. See [PHASE3_SETUP.md](docs/PHASE3_SETUP.md). |
+| 4–9 | AI Gateway … deployment | **Not started.** |
 
 What the founder should do next: open the [Founder Action Checklist](docs/FOUNDER_ACTION_CHECKLIST.md).
 
@@ -130,7 +132,7 @@ ai-bos/
 | **Flattened** `docs/` | The 14 required planning docs live directly in `docs/` so they are easy to find; sub-folders are created only when content grows. |
 | **No microservices** | Spec requires a modular monolith first. Fewer moving parts = cheaper, easier for a beginner to run and back up. |
 
-> Phase 2 created this structure. `apps/web`, `apps/api` and `packages/{shared,config,database,auth,permissions,audit}` contain working code; the other folders hold only a README until their phase. Migrations live in the root `database/` folder (001, 002, 003).
+> Phase 2 created this structure. `apps/web`, `apps/api` and `packages/{shared,config,database,auth,permissions,audit}` contain working code; the other folders hold only a README until their phase. Migrations live in the root `database/` folder (001, 002, 003, 004).
 
 ## 6. Ground rules (short version)
 

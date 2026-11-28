@@ -131,3 +131,193 @@ export const BUSINESS_METRIC_SLOTS: ReadonlyArray<{ key: string; label: string }
   { key: 'open_tickets', label: 'Open support tickets' },
   { key: 'health_score', label: 'Health score' },
 ];
+
+// ---------------------------------------------------------------------------
+// Phase 3: data labels, tasks, approvals, dashboards
+// ---------------------------------------------------------------------------
+
+/**
+ * Every number on a dashboard carries one of these labels (FR-CC-11).
+ * ACTUAL = counted from real records in AI-BOS. SAMPLE = demo records from the optional sample script.
+ * NOT CONNECTED = no data source exists yet, so there is no number at all.
+ */
+export type DataLabel = 'ACTUAL' | 'ESTIMATE' | 'FORECAST' | 'SAMPLE' | 'NOT CONNECTED';
+
+/** A count split by data label. SAMPLE rows are never added to the ACTUAL number. */
+export interface LabelledCount {
+  actual: number;
+  sample: number;
+}
+
+/** Format a UTC date for display as a date only in IST, e.g. "28 Nov 2026". */
+export function formatDateIST(value: string | Date | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(APP_LOCALE, { timeZone: APP_TIMEZONE, day: '2-digit', month: 'short', year: 'numeric' }).format(date);
+}
+
+/** Format a whole number the Indian way (1,00,000). */
+export function formatCount(n: number): string {
+  return new Intl.NumberFormat(APP_LOCALE).format(n);
+}
+
+export const TASK_STATUS_CODES = [
+  'created',
+  'queued',
+  'assigned',
+  'running',
+  'waiting_for_approval',
+  'retrying',
+  'completed',
+  'failed',
+  'cancelled',
+] as const;
+export type TaskStatusCode = (typeof TASK_STATUS_CODES)[number];
+
+export const TERMINAL_TASK_STATUSES: ReadonlySet<TaskStatusCode> = new Set(['completed', 'failed', 'cancelled']);
+
+/**
+ * Status changes the founder may make by hand on the task board (FR-TW-02: only valid transitions).
+ * Completed, failed and cancelled are final: a finished task never goes back to running.
+ * Moving a task to "waiting for approval" only records that it waits; approving never runs anything in Phase 3.
+ */
+export const TASK_TRANSITIONS: Readonly<Record<TaskStatusCode, readonly TaskStatusCode[]>> = {
+  created: ['queued', 'assigned', 'running', 'waiting_for_approval', 'completed', 'cancelled'],
+  queued: ['created', 'assigned', 'running', 'cancelled'],
+  assigned: ['queued', 'running', 'cancelled'],
+  running: ['waiting_for_approval', 'completed', 'failed', 'cancelled'],
+  waiting_for_approval: ['running', 'cancelled'],
+  retrying: ['running', 'failed', 'cancelled'],
+  completed: [],
+  failed: [],
+  cancelled: [],
+};
+
+export function canMoveTask(from: string, to: string): boolean {
+  const allowed = TASK_TRANSITIONS[from as TaskStatusCode];
+  return Array.isArray(allowed) && (allowed as readonly string[]).includes(to);
+}
+
+/** A task is overdue when its due time has passed and it is not finished. */
+export function isTaskOverdue(dueAt: string | null, statusCode: string, now: Date = new Date()): boolean {
+  if (!dueAt) return false;
+  if (TERMINAL_TASK_STATUSES.has(statusCode as TaskStatusCode)) return false;
+  return new Date(dueAt).getTime() < now.getTime();
+}
+
+export interface UserRef {
+  id: number;
+  name: string;
+}
+
+export interface TaskSummary {
+  uid: string;
+  title: string;
+  business: { code: string; name: string };
+  department: LookupItem;
+  status: LookupItem;
+  priority: number;
+  owner: UserRef | null;
+  /** UTC ISO string; shown in IST. */
+  dueAt: string | null;
+  overdue: boolean;
+  dataLabel: 'ACTUAL' | 'SAMPLE';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TaskHistoryItem {
+  at: string;
+  event: string;
+  message: string;
+}
+
+export interface TaskDetail extends TaskSummary {
+  description: string;
+  requiresApproval: boolean;
+  startedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  createdBy: string | null;
+  allowedNextStatuses: LookupItem[];
+  history: TaskHistoryItem[];
+}
+
+export interface TaskMeta {
+  statuses: LookupItem[];
+  departments: LookupItem[];
+  owners: UserRef[];
+  businesses: Array<{ code: string; name: string }>;
+  transitions: Record<string, string[]>;
+}
+
+export type ApprovalView = 'pending' | 'decided' | 'expired';
+
+export interface ApprovalSummary {
+  uid: string;
+  title: string;
+  summary: string;
+  business: { code: string; name: string };
+  actionType: string;
+  /** pending | approved | rejected | expired | cancelled. A pending item past its expiry is reported as expired. */
+  status: string;
+  amount: string | null;
+  currency: string | null;
+  requestedBy: string;
+  requestedAt: string;
+  expiresAt: string | null;
+  decidedBy: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  dataLabel: 'ACTUAL' | 'SAMPLE';
+  canDecide: boolean;
+}
+
+export interface ActivityItem {
+  at: string;
+  action: string;
+  actor: string;
+  businessCode: string | null;
+  entityType: string;
+}
+
+export interface StageCount {
+  code: string;
+  name: string;
+  count: number;
+}
+
+export interface SectorCount {
+  number: number;
+  name: string;
+  count: number;
+  byStage: StageCount[];
+}
+
+export interface PortfolioSummary {
+  total: number;
+  byStage: StageCount[];
+  byStatus: StageCount[];
+  bySector: SectorCount[];
+  internal: number;
+  regulated: number;
+}
+
+export interface DashboardResponse {
+  generatedAt: string;
+  /** null when the user may not read approvals. */
+  approvals: { pending: LabelledCount; expired: LabelledCount; top: ApprovalSummary[] } | null;
+  /** null when the user may not read tasks. */
+  tasks: {
+    open: LabelledCount;
+    overdue: LabelledCount;
+    dueToday: LabelledCount;
+    completed: LabelledCount;
+    failed: LabelledCount;
+    overdueTop: TaskSummary[];
+  } | null;
+  portfolio: PortfolioSummary;
+  /** null when the user may not read the audit log. */
+  activity: ActivityItem[] | null;
+}

@@ -6,9 +6,18 @@
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { formatDateTimeIST, type BusinessDetail, type CurrentUser, type Lookups } from '@aibos/shared';
+import {
+  formatDateTimeIST,
+  formatINR,
+  type ActivityItem,
+  type ApprovalSummary,
+  type BusinessDetail,
+  type Lookups,
+  type TaskSummary,
+} from '@aibos/shared';
 import { api, ApiError, isUnauthenticated } from '../../../lib/api';
-import { SessionBar } from '../../../lib/SessionBar';
+import { can, useMe } from '../../../lib/useMe';
+import { EmptyState, Label, StatusPill, actionText } from '../../../lib/ui';
 
 export default function BusinessDetailPage() {
   const router = useRouter();
@@ -16,7 +25,10 @@ export default function BusinessDetailPage() {
   const code = String(params.code ?? '');
   const [biz, setBiz] = useState<BusinessDetail | null>(null);
   const [lookups, setLookups] = useState<Lookups | null>(null);
-  const [user, setUser] = useState<CurrentUser | null>(null);
+  const user = useMe();
+  const [tasks, setTasks] = useState<TaskSummary[] | null>(null);
+  const [approvals, setApprovals] = useState<ApprovalSummary[] | null>(null);
+  const [activity, setActivity] = useState<ActivityItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [stage, setStage] = useState('');
@@ -39,6 +51,16 @@ export default function BusinessDetailPage() {
       });
     api<Lookups>('/lookups').then(setLookups).catch(() => undefined);
   }, [code, router]);
+
+  // Extra sections, each only when the user holds the permission (no failing requests otherwise).
+  useEffect(() => {
+    if (!user || !biz) return;
+    const q = encodeURIComponent(biz.code);
+    if (can(user, 'task.read')) api<{ tasks: TaskSummary[] }>(`/tasks?business=${q}`).then((r) => setTasks(r.tasks)).catch(() => undefined);
+    if (can(user, 'approval.read')) api<{ approvals: ApprovalSummary[] }>(`/approvals?view=pending&business=${q}`).then((r) => setApprovals(r.approvals)).catch(() => undefined);
+    if (can(user, 'audit.read')) api<{ activity: ActivityItem[] }>(`/businesses/${q}/activity`).then((r) => setActivity(r.activity)).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, biz?.code, biz?.updatedAt]);
 
   async function onSave(e: FormEvent) {
     e.preventDefault();
@@ -68,8 +90,7 @@ export default function BusinessDetailPage() {
 
   return (
     <>
-      <SessionBar onUser={setUser} />
-      <p><Link href="/businesses">← Back to portfolio</Link></p>
+      <p><Link href="/businesses">← Back to the registry</Link></p>
       {error && <p className="error">{error}</p>}
       {biz && (
         <>
@@ -99,9 +120,58 @@ export default function BusinessDetailPage() {
             {biz.metrics.map((m) => (
               <div className="metric" key={m.key}>
                 <div className="label">{m.label}</div>
-                <div className="value nc">{m.display}</div>
+                <div className="value"><Label kind="NOT CONNECTED" /></div>
               </div>
             ))}
+          </div>
+
+          <div className="two-col">
+            {tasks && (
+              <section aria-labelledby="h-btasks">
+                <div className="section-head">
+                  <h2 id="h-btasks">Tasks</h2>
+                  <Link href={`/tasks?business=${biz.code}`}>Open in task board</Link>
+                </div>
+                {tasks.length === 0 ? (
+                  <EmptyState title="Nothing yet">No tasks for this business.</EmptyState>
+                ) : (
+                  <ul className="item-list">
+                    {tasks.slice(0, 8).map((t) => (
+                      <li key={t.uid} className="item">
+                        <p className="item-title"><Link href={`/tasks/${t.uid}`}>{t.title}</Link> {t.dataLabel === 'SAMPLE' && <Label kind="SAMPLE" />}</p>
+                        <div className="item-meta">
+                          <span><StatusPill code={t.status.code} name={t.status.name} overdue={t.overdue} /></span>
+                          <span>{t.dueAt ? `Due ${formatDateTimeIST(t.dueAt)}` : 'No due date'}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+            {approvals && (
+              <section aria-labelledby="h-bappr">
+                <div className="section-head">
+                  <h2 id="h-bappr">Waiting for approval</h2>
+                  <Link href="/approvals">Approval centre</Link>
+                </div>
+                {approvals.length === 0 ? (
+                  <EmptyState title="Nothing yet">No pending approval requests for this business.</EmptyState>
+                ) : (
+                  <ul className="item-list">
+                    {approvals.map((a) => (
+                      <li key={a.uid} className="item">
+                        <p className="item-title">{a.title} {a.dataLabel === 'SAMPLE' && <Label kind="SAMPLE" />}</p>
+                        <div className="item-meta">
+                          {a.amount && <span>Requested {formatINR(a.amount)}</span>}
+                          <span>{a.expiresAt ? `Expires ${formatDateTimeIST(a.expiresAt)}` : 'No expiry'}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
           </div>
 
           {user?.isFounder && lookups && (
@@ -127,6 +197,26 @@ export default function BusinessDetailPage() {
                 <button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save change'}</button>
                 {saveMsg && <p className={saveMsg.ok ? 'success' : 'error'}>{saveMsg.text}</p>}
               </form>
+            </>
+          )}
+
+          {activity && (
+            <>
+              <h2>Recent activity (audit log)</h2>
+              {activity.length === 0 ? (
+                <EmptyState title="Nothing yet">No recorded changes for this business.</EmptyState>
+              ) : (
+                <div className="card">
+                  <ul className="activity">
+                    {activity.map((a, i) => (
+                      <li key={i}>
+                        <time dateTime={a.at}>{formatDateTimeIST(a.at)}</time>
+                        <span className="wrap">{actionText(a.action)} <span className="muted">· {a.actor}</span></span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </>
           )}
 

@@ -1,6 +1,6 @@
 {
   "name": "@aibos/api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "AI-BOS API (Fastify + TypeScript). Founder-only; every route is denied unless it declares its access rule.",
   "type": "module",
@@ -17,7 +17,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "node --conditions=source --import tsx --watch src/server.ts",
     "start": "node dist/server.js",
-    "create-founder": "node --conditions=source --import tsx src/cli/create-founder.ts"
+    "create-founder": "node --conditions=source --import tsx src/cli/create-founder.ts",
+    "seed:sample": "node --conditions=source --import tsx src/cli/seed-sample.ts"
   },
   "dependencies": {
     "@aibos/audit": "workspace:*",
