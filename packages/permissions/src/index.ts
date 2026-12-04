@@ -22,6 +22,9 @@ export const PERMISSIONS = {
   TASK_READ: 'task.read',
   TASK_MANAGE: 'task.manage',
   APPROVAL_READ: 'approval.read',
+  // Phase 4 (migration 005)
+  AI_READ: 'ai.read',
+  AI_MANAGE: 'ai.manage',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS] | (string & {});

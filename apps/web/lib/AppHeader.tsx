@@ -9,11 +9,12 @@ import { useEffect, useState } from 'react';
 import type { CurrentUser } from '@aibos/shared';
 import { api } from './api';
 
-const NAV = [
+const NAV: Array<{ href: string; label: string; short?: string }> = [
   { href: '/', label: 'Home' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/tasks', label: 'Tasks' },
   { href: '/approvals', label: 'Approvals' },
+  { href: '/ai', label: 'AI Gateway', short: 'AI' },
 ];
 
 const THEME_KEY = 'aibos-theme';
@@ -98,7 +99,17 @@ export function AppHeader() {
           <ul>
             {NAV.map((n) => (
               <li key={n.href}>
-                <Link href={n.href} aria-current={isActive(pathname, n.href) ? 'page' : undefined}>{n.label}</Link>
+                <Link href={n.href} aria-current={isActive(pathname, n.href) ? 'page' : undefined}>
+                  {n.short ? (
+                    <>
+                      <span className="nav-long">{n.label}</span>
+                      <span className="nav-short" aria-hidden="true">{n.short}</span>
+                      <span className="sr-only nav-short-sr">{n.label}</span>
+                    </>
+                  ) : (
+                    n.label
+                  )}
+                </Link>
               </li>
             ))}
           </ul>

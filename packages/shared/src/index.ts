@@ -321,3 +321,132 @@ export interface DashboardResponse {
   /** null when the user may not read the audit log. */
   activity: ActivityItem[] | null;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 4: AI Gateway (free only, Rs 0 paid spend, offline test model is the only one that runs)
+// ---------------------------------------------------------------------------
+
+/** What the screen shows for a provider. NOT CONNECTED = no key/address in the server settings. */
+export type AiProviderState = 'READY (OFFLINE)' | 'DISABLED' | 'NOT CONNECTED' | 'LIVE CALLS OFF' | 'READY';
+
+export interface AiProviderView {
+  code: string;
+  name: string;
+  type: string;
+  enabled: boolean;
+  offline: boolean;
+  /** Only whether a key/address exists in the server environment. The value is never sent. */
+  keyPresent: boolean;
+  settingName: string | null;
+  state: AiProviderState;
+  stateHelp: string;
+  dataPolicyUrl: string | null;
+  notes: string | null;
+  modelCount: number;
+}
+
+export interface AiModelView {
+  id: number;
+  provider: string;
+  providerName: string;
+  modelId: string;
+  name: string;
+  status: string;
+  free: boolean;
+  local: boolean;
+  paid: boolean;
+  capabilities: string[];
+  /** USD per 1M tokens, as text. UNVERIFIED unless verifiedOn is set. */
+  inputPriceUsd: string | null;
+  outputPriceUsd: string | null;
+  priceLabel: 'UNVERIFIED' | 'VERIFIED';
+  verifiedOn: string | null;
+  priceSource: string | null;
+  priceNote: string | null;
+  /** Why the gateway would not use this model right now, or null if it can. */
+  blockedReason: string | null;
+}
+
+export interface AiRouteView {
+  taskType: string;
+  label: string;
+  description: string;
+  capabilities: string[];
+  humanReview: boolean;
+  sensitive: boolean;
+  /** Cheapest allowed model now (synthetic data), or null when none qualifies. */
+  primary: { provider: string; model: string; name: string } | null;
+  fallbacks: Array<{ provider: string; model: string; name: string }>;
+}
+
+export interface AiBudgetView {
+  id: number;
+  scope: 'global' | 'business' | 'agent';
+  businessCode: string | null;
+  agentId: number | null;
+  period: 'per_task' | 'daily' | 'monthly';
+  maxCostInr: string | null;
+  maxTokens: number | null;
+  warningPct: number;
+  hardStop: boolean;
+  active: boolean;
+  /** Tokens counted from real gateway records in the current IST day/month (ACTUAL count of ESTIMATED tokens). */
+  usedTokens: number;
+  /** Cost of those calls, ESTIMATE, INR. */
+  usedCostInr: string;
+}
+
+export interface AiUsageView {
+  requestUid: string;
+  at: string;
+  taskType: string | null;
+  provider: string | null;
+  model: string | null;
+  status: string;
+  errorCode: string | null;
+  dataClass: string;
+  inputTokens: number;
+  outputTokens: number;
+  costInr: string;
+  wasFallback: boolean;
+  attempt: number;
+  humanReview: boolean;
+  promptSha256: string | null;
+  promptChars: number | null;
+  businessCode: string;
+  approvalUid: string | null;
+}
+
+export interface AiOverview {
+  generatedAt: string;
+  liveCallsAllowed: boolean;
+  paidSpendCapInr: string;
+  usdToInrEstimate: string;
+  killSwitch: { engaged: boolean; reason: string | null; engagedAt: string | null; engagedBy: string | null };
+  providers: AiProviderView[];
+  models: AiModelView[];
+  routing: AiRouteView[];
+  budgets: AiBudgetView[];
+  usage: AiUsageView[];
+  totals: { callsToday: number; tokensToday: number; costTodayInr: string; blockedToday: number };
+  taskTypes: Array<{ code: string; label: string }>;
+  dataClasses: string[];
+}
+
+export type AiRunResult =
+  | {
+      status: 'ok';
+      requestUid: string;
+      provider: string;
+      model: string;
+      modelName: string;
+      output: Record<string, unknown>;
+      requiresHumanReview: boolean;
+      wasFallback: boolean;
+      attempts: number;
+      usage: { inputTokens: number; outputTokens: number; label: 'ESTIMATE' | 'ACTUAL' };
+      cost: { amountInr: string; label: 'ESTIMATE' };
+    }
+  | { status: 'blocked'; requestUid: string; reason: string; message: string }
+  | { status: 'needs_approval'; requestUid: string; approvalUid: string; reason: string; message: string }
+  | { status: 'failed'; requestUid: string; reason: string; message: string; attempts: number };

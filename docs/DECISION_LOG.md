@@ -128,6 +128,48 @@ Format: lightweight ADR (Architecture Decision Record).
 - **Why:** No server change or personal data needed; each device can differ.
 - **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
 
+## D-15 — Phase 4: one gateway package with one provider interface and a built-in offline test model
+
+- **Status:** Proposed — awaiting founder approval (made during the Phase 4 build, 2026-11-28)
+- **Decision:** All AI code lives in one package, `packages/ai-gateway` (the planned `ai-core` and `ai-providers` folders are merged into it; their READMEs point here). Every provider implements one small interface (`readiness`, `generate`). Gemini, Groq, OpenRouter and Ollama share one "OpenAI-compatible" adapter. A built-in **Test model (no AI)** gives fixed answers with no network and ₹0 cost; tests and the demo use only it.
+- **Why:** One place to read, one set of checks, easy to swap providers (AI_PROVIDER_STRATEGY §7). The test model lets everything be tested without any account, key or spend.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-16 — Phase 4: three locks before any real AI call; keys only in the server environment
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** A real provider runs only when (1) the founder enabled it (`ai_providers.is_enabled`, audited), (2) its key/address is in the server's `.env.local` (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_BASE_URL`), and (3) `AI_LIVE_CALLS=on`. The adapter re-checks all three right before sending. Keys are never stored in the database, never written to logs or errors, and never sent to the browser (the screen only shows "set (hidden)" / "not set").
+- **Why:** A key alone, a click alone, or a setting alone can never start spending or sending data.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-17 — Phase 4: free only — paid models blocked, money limits fixed at ₹0, budget stop opens an approval
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** Paid models are refused in code (`PAID_MODELS_BLOCKED`) and by a database CHECK (`chk_ai_models_phase4_no_paid`). Budget money limits cannot be set above ₹0 in Phase 4. Seeded global token limits — **default proposals to confirm at Gate G4:** 4,000 per task, 200,000 per day, 2,000,000 per month (IST). A call that would go over any active limit is stopped before it runs, logged as `blocked_by_limit`, and opens a record-only approval request (`cost_limit_exceeded`, expires in 72 h). Approving does not re-run the call or change the limit.
+- **Why:** Founder rule of 2026-11-28 (free only, cap ₹0); roadmap Phase 4 exit criterion ("over its limit stops and asks for approval").
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-18 — Phase 4: routing rules in code; local-only for non-synthetic data; sensitive tasks always reviewed
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** Seven task types (classify, summarise, extract, draft, plan, code, sensitive decision) are defined in code with the abilities each needs. The gateway picks the cheapest allowed model with all of them (free/local = ₹0; ties by `ai_models.route_rank`); fallbacks come from the same filtered list. Only `synthetic` data may go to free cloud tiers; `internal`, `confidential` and `personal` only to local providers (Ollama, test model). Draft, plan, code and sensitive tasks are flagged for human review. The `ai_routing_policies` table (one fixed model per rule) is not used yet.
+- **Why:** Matches AI_PROVIDER_STRATEGY §1 and §5 without pinning a model that may be disabled.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-19 — Phase 4: what is logged for each AI call (no text stored)
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** Each attempt writes `ai_usage_records` (task type, data class, model, status, tokens, prompt and answer **SHA-256 + length only**, human-review flag), `ai_cost_records` for successful calls (INR, `estimate`), and a hash-chained audit row. Tokens are estimated at ~4 characters per token unless the provider reports them; USD prices convert at a fixed ₹92.80 estimate. Migration 005 widens `ai_usage_records.status` (001 bug), allows a NULL model for calls blocked before routing, and adds these columns.
+- **Why:** "Every AI action logged" without keeping copies of possibly sensitive text.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
+## D-20 — Phase 4: founder controls need `ai.manage` + founder + MFA session; "Stop all AI" uses `kill_switches`
+
+- **Status:** Proposed — awaiting founder approval (2026-11-28)
+- **Decision:** New permissions `ai.read` and `ai.manage`, founder role only. Running the gateway, enabling/disabling a provider, changing a budget, changing a model's status and the kill switch also require the founder flag and a session that passed MFA (re-checked in the database), and every change or refusal is audited with a reason. "Stop all AI" engages the `kill_switches` row with scope `all_agents` and blocks every call, including the test model. No fresh 6-digit code (step-up MFA) is asked yet.
+- **Why:** SECURITY_ARCHITECTURE kill-switch and least-privilege rules; step-up MFA stays a planned hardening item so an emergency stop is never slowed down.
+- **Founder approval:** ☐ Approved · ☐ Rejected · Date: ______
+
 ---
 
 ## Decisions requiring founder approval (open list)
@@ -151,3 +193,4 @@ Format: lightweight ADR (Architecture Decision Record).
 | 15 | Any change to the "private HQ only" strategy | Any time | Would supersede D-01. |
 | 16 | Approve D-08, D-09, D-10 (Phase 2 build choices: in-house login, plain SQL, encrypted TOTP seed) | Gate G2 | See docs/PHASE2_SETUP.md §8. |
 | 17 | Approve D-11 to D-14 (Phase 3 choices: task owner + SAMPLE label in the database, record-only approvals with required reason, manual task moves, theme stored in the browser) | Gate G3 | See docs/PHASE3_SETUP.md. |
+| 18 | Approve D-15 to D-20 (Phase 4 choices: one gateway package + offline test model, three locks + keys only in env, free only / ₹0 / budget stop → approval, routing rules, what is logged, founder controls) and confirm the default token limits | Gate G4 | See docs/PHASE4_SETUP.md. |

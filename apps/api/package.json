@@ -21,6 +21,7 @@
     "seed:sample": "node --conditions=source --import tsx src/cli/seed-sample.ts"
   },
   "dependencies": {
+    "@aibos/ai-gateway": "workspace:*",
     "@aibos/audit": "workspace:*",
     "@aibos/auth": "workspace:*",
     "@aibos/config": "workspace:*",
